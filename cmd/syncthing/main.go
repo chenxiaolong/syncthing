@@ -795,6 +795,7 @@ func cleanConfigDirectory() {
 	locations := slices.Compact([]string{
 		locations.GetBaseDir(locations.ConfigBaseDir),
 		locations.GetBaseDir(locations.DataBaseDir),
+		locations.GetBaseDir(locations.SupportBundleBaseDir),
 	})
 	for _, loc := range locations {
 		fs := fs.NewFilesystem(fs.FilesystemTypeBasic, loc)

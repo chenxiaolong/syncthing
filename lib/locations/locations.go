@@ -48,6 +48,8 @@ const (
 	// User's home directory, *not* --home flag
 	UserHomeBaseDir BaseDirEnum = "userHome"
 
+	SupportBundleBaseDir BaseDirEnum = "external"
+
 	levelDBDir          = "index-v0.14.0.db"
 	databaseName        = "index-v2"
 	configFileName      = "config.xml"
@@ -66,6 +68,7 @@ func init() {
 	baseDirs[UserHomeBaseDir] = userHome
 	baseDirs[ConfigBaseDir] = config
 	baseDirs[DataBaseDir] = data
+	baseDirs[SupportBundleBaseDir] = config
 
 	if err := expandLocations(); err != nil {
 		fmt.Println(err)
