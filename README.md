@@ -3,5 +3,6 @@ This repo contains a fork of syncthing used by [BasicSync](https://github.com/ch
 Changes:
 * Added the ability to pause all network activity and shut down listening sockets without persisting any changes to the config.
 * (`>=v2.1.1-basicsync.1`) Added support for writing support bundles to a different directory and with group read/write permissions.
+* (`>=v2.1.1-basicsync.2`) Allow inotify on Android amd64 (requires https://github.com/chenxiaolong/golang-x-sys/tree/v0.46.0-basicsync.0 to avoid seccomp blocking syscall).
 
 The commits are published as part of the `<version>-basicsync.<revision>` tags.
