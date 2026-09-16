@@ -90,6 +90,8 @@ type folder struct {
 	versioner versioner.Versioner
 
 	warnedKqueue bool
+
+	isAndroidFuse bool
 }
 
 type syncRequest struct {
@@ -140,6 +142,8 @@ func newFolder(model *model, ignores *ignore.Matcher, cfg config.FolderConfigura
 	f.pullPause = f.pullBasePause()
 	f.pullFailTimer = time.NewTimer(0)
 	<-f.pullFailTimer.C
+
+	f.isAndroidFuse = fs.IsAndroidFuse(f.mtimefs)
 
 	registerFolderMetrics(f.ID)
 

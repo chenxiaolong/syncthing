@@ -18,8 +18,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/syncthing/syncthing/lib/build"
 	"github.com/syncthing/syncthing/lib/ignore/ignoreresult"
 	"github.com/syncthing/syncthing/lib/protocol"
+	"golang.org/x/sys/unix"
 )
 
 type XattrFilter interface {
@@ -389,4 +391,34 @@ func WriteFile(fs Filesystem, name string, data []byte, perm FileMode) error {
 		err = err1
 	}
 	return err
+}
+
+// Returns whether the filesystem is a basicFilesystem rooted on a FUSE
+// filesystem path on Android. This is meant to detect MediaProvider FUSE mounts
+// specifically, which are the only type of FUSE mounts accessible by path (vs.
+// pre-opened fd) on Android.
+func IsAndroidFuse(fs Filesystem) bool {
+	if !build.IsAndroid {
+		return false
+	}
+
+	basicFs, isBasicFs := unwrapFilesystem[*BasicFilesystem](fs)
+	if !isBasicFs {
+		return false
+	}
+
+	file, err := basicFs.OpenFile(".", unix.O_PATH, 0)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+
+	var sfs unix.Statfs_t
+	err = unix.Fstatfs(int(file.(basicFile).Fd()), &sfs)
+	if err != nil {
+		return false
+	}
+
+	// FUSE_SUPER_MAGIC
+	return sfs.Type == 0x65735546
 }

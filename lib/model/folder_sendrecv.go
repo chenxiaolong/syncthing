@@ -1065,7 +1065,7 @@ func (f *sendReceiveFolder) renameFile(cur, source, target protocol.FileInfo, db
 			}
 		}
 	} else {
-		err = osutil.RenameOrCopy(f.CopyRangeMethod.ToFS(), f.mtimefs, f.mtimefs, source.Name, tempName)
+		err = osutil.RenameOrCopy(f.CopyRangeMethod.ToFS(), f.mtimefs, f.mtimefs, source.Name, tempName, true)
 	}
 	if err != nil {
 		return err
@@ -1675,6 +1675,8 @@ func (f *sendReceiveFolder) performFinish(file, curFile protocol.FileInfo, hasCu
 		return fmt.Errorf("setting metadata: %w", err)
 	}
 
+	allowDeleteOrRename := true
+
 	if stat, err := f.mtimefs.Lstat(file.Name); err == nil {
 		// There is an old file or directory already in place. We need to
 		// handle that.
@@ -1693,7 +1695,20 @@ func (f *sendReceiveFolder) performFinish(file, curFile protocol.FileInfo, hasCu
 				return f.moveForConflict(name, file.ModifiedBy.String(), scanChan)
 			}, curFile.Name)
 		} else {
-			err = f.deleteItemOnDisk(curFile, scanChan)
+			// On Android, ever since the September 2026 security patches,
+			// MediaProvider will revoke app permissions to files during unlink
+			// and rename. This results in apps losing permissions to files they
+			// opened from shared folders every time a file gets overwritten.
+			// The best we can do is to perform in-place writes in such a setup.
+			//
+			// https://android.googlesource.com/platform/packages/providers/MediaProvider/+/91dddac65b6ef48ae54302fa852029c2fcf010aa
+			if !curFile.IsDirectory() && !curFile.IsSymlink() && f.isAndroidFuse {
+				allowDeleteOrRename = false
+			}
+
+			if allowDeleteOrRename {
+				err = f.deleteItemOnDisk(curFile, scanChan)
+			}
 		}
 		if err != nil {
 			return fmt.Errorf("moving for conflict: %w", err)
@@ -1704,7 +1719,7 @@ func (f *sendReceiveFolder) performFinish(file, curFile protocol.FileInfo, hasCu
 
 	// Replace the original content with the new one. If it didn't work,
 	// leave the temp file in place for reuse.
-	if err := osutil.RenameOrCopy(f.CopyRangeMethod.ToFS(), f.mtimefs, f.mtimefs, tempName, file.Name); err != nil {
+	if err := osutil.RenameOrCopy(f.CopyRangeMethod.ToFS(), f.mtimefs, f.mtimefs, tempName, file.Name, allowDeleteOrRename); err != nil {
 		return fmt.Errorf("replacing file: %w", err)
 	}
 
