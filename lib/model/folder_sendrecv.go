@@ -1703,7 +1703,7 @@ func (f *sendReceiveFolder) performFinish(file, curFile protocol.FileInfo, hasCu
 			//
 			// https://android.googlesource.com/platform/packages/providers/MediaProvider/+/91dddac65b6ef48ae54302fa852029c2fcf010aa
 			if !curFile.IsDirectory() && !curFile.IsSymlink() && f.isAndroidFuse {
-				allowDeleteOrRename = false
+				allowDeleteOrRename = fs.AllowSafeOverwritesOnAndroidFuse.Load()
 			}
 
 			if allowDeleteOrRename {

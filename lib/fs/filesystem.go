@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/syncthing/syncthing/lib/build"
@@ -186,6 +187,8 @@ func init() {
 	if flags != 0 {
 		panic("bug: flag clash")
 	}
+
+	AllowSafeOverwritesOnAndroidFuse.Store(true)
 }
 
 // SkipDir is used as a return value from WalkFuncs to indicate that
@@ -422,3 +425,5 @@ func IsAndroidFuse(fs Filesystem) bool {
 	// FUSE_SUPER_MAGIC
 	return sfs.Type == 0x65735546
 }
+
+var AllowSafeOverwritesOnAndroidFuse atomic.Bool
