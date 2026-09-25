@@ -23,12 +23,21 @@ import (
 	"golang.org/x/net/proxy"
 )
 
-var noFallback = os.Getenv("ALL_PROXY_NO_FALLBACK") != ""
+var noFallback bool
+var savedDefaultTransport http.RoundTripper
 
 func init() {
 	proxy.RegisterDialerType("socks", socksDialerFunction)
 	proxy.RegisterDialerType("http", httpDialerFunction)
 	proxy.RegisterDialerType("https", httpDialerFunction)
+
+	savedDefaultTransport = http.DefaultTransport
+
+	ResetProxyConfig()
+}
+
+func ResetProxyConfig() {
+	noFallback = os.Getenv("ALL_PROXY_NO_FALLBACK") != ""
 
 	if proxyDialer := proxy.FromEnvironment(); proxyDialer != proxy.Direct {
 		http.DefaultTransport = &http.Transport{
@@ -46,6 +55,8 @@ func init() {
 			}
 		}()
 	} else {
+		http.DefaultTransport = savedDefaultTransport
+
 		go func() {
 			time.Sleep(500 * time.Millisecond)
 			slog.Debug("Dialer logging disabled, as no proxy was detected")
